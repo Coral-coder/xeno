@@ -39,6 +39,10 @@ func render(_ name: String, tab: AppTab, stack: [VFDRoute] = [], scroll: Int = 0
     print(name, "max scroll", b.maxScroll)
 }
 
+model.showBirthday = true
+render("50-birthday-a", tab: .probes)
+render("51-birthday-b", tab: .probes, blinkOff: true)
+model.showBirthday = false
 render("01-probes", tab: .probes)
 render("02-charge", tab: .charge)
 render("11-setup", tab: .settings)

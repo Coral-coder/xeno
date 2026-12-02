@@ -39,6 +39,10 @@ struct RootView: View {
                 tabs
             }
         }
+        .overlay {
+            if model.showBirthday && !Theme.isVFD { BirthdaySplash() }
+        }
+        .animation(.easeOut(duration: 0.4), value: model.showBirthday)
         .tint(Theme.alien)
         .foregroundStyle(Theme.text)
         .fontDesign(Theme.isVFD ? nil : Theme.design)

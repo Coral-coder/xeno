@@ -11,6 +11,30 @@ final class AppModel {
     @ObservationIgnored private(set) var demo: DemoSource!
     var selectedTab: AppTab = .probes
 
+    /// Erik's birthday splash: pops up on the first open each December 2nd (device time).
+    var showBirthday = false
+
+    static func isBirthday(_ date: Date = .now, calendar: Calendar = .current) -> Bool {
+        let c = calendar.dateComponents([.month, .day], from: date)
+        return c.month == 12 && c.day == 2
+    }
+
+    private static var birthdayKey: String {
+        "xeno.birthdayShown.\(Calendar.current.component(.year, from: .now))"
+    }
+
+    func checkBirthday() {
+        let forced = UserDefaults.standard.bool(forKey: "XenoBirthday")   // screenshots / testing
+        if forced || (AppModel.isBirthday() && !UserDefaults.standard.bool(forKey: AppModel.birthdayKey)) {
+            showBirthday = true
+        }
+    }
+
+    func dismissBirthday() {
+        showBirthday = false
+        if AppModel.isBirthday() { UserDefaults.standard.set(true, forKey: AppModel.birthdayKey) }
+    }
+
     init() {
         settings = Self.loadSettings()
         // Launch arguments (used by the screenshot workflow): -XenoDemo YES -XenoTab charge
@@ -31,6 +55,7 @@ final class AppModel {
     var decoder: FieldpieceDecoder { FieldpieceDecoder(overrides: lab.overrides, atmPsia: settings.atmPsia) }
 
     func start() {
+        checkBirthday()
         // The screenshot workflow runs in the simulator, where Bluetooth doesn't exist.
         if !UserDefaults.standard.bool(forKey: "XenoNoBluetooth") { bluetooth.start() }
         if UserDefaults.standard.bool(forKey: "XenoSampleJob"), jobs.jobs.isEmpty { addSampleJob() }

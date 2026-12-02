@@ -75,6 +75,8 @@ jobs:
           shot 13-vfd-vacuum vfd -XenoTab tools -XenoTool vacuum
           shot 14-vfd-tools vfd -XenoTab tools
           shot 15-vfd-settings vfd -XenoTab settings
+          shot 16-birthday biolume -XenoTab probes -XenoBirthday YES
+          shot 17-vfd-birthday vfd -XenoTab probes -XenoBirthday YES
           ls -la screenshots
       - name: Commit screenshots
         run: |

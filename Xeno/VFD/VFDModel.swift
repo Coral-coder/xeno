@@ -43,6 +43,11 @@ enum VFDFrame {
     static func compose(model: AppModel, state: VFDState, cols: Int, rows: Int, topInset: Int, bottomInset: Int,
                         now: Date, actions: VFDActions, select: @escaping (AppTab) -> Void) -> VFDBuffer {
         let b = VFDBuffer(cols: cols, rows: rows)
+        if model.showBirthday {
+            birthday(b, cols: cols, rows: rows, top: topInset, bottom: bottomInset, now: now)
+            b.hit(0, 0, cols - 1, rows - 1) { model.dismissBirthday() }
+            return b
+        }
         let topRow = topInset + 4
         let tabTop = rows - bottomInset - 22
         let contentTop = topRow + 22
@@ -86,6 +91,70 @@ enum VFDFrame {
             b.hit(c0, tabTop + 1, c0 + w - 1, rows - 1) { select(tab) }
         }
         return b
+    }
+
+    /// HAPPY BIRTHDAY ERIK on the pixel matrix: big blinking name, pixel cake, twinkling confetti.
+    static func birthday(_ b: VFDBuffer, cols: Int, rows: Int, top: Int, bottom: Int, now: Date) {
+        let tick = Int(now.timeIntervalSinceReferenceDate * 2)
+        // Confetti: pseudo-random pixels that change every half second.
+        var seed = UInt64(truncatingIfNeeded: tick) &* 2654435761 &+ 12345
+        func rnd(_ n: Int) -> Int { seed = seed &* 6364136223846793005 &+ 1442695040888963407; return Int((seed >> 33) % UInt64(max(n, 1))) }
+        let confetti: [VFDColor] = [.amber, .white, .red, .dim]
+        for _ in 0..<160 { b.set(rnd(cols), top + rnd(rows - top - bottom), confetti[rnd(confetti.count)]) }
+
+        func centered(_ r: Int, _ s: String, _ size: VFDTextSize, _ c: VFDColor) {
+            let w = b.width(s, size)
+            b.fill((cols - w) / 2 - 3, r - 2, (cols - w) / 2 + w + 2, r + size.height, .off)
+            b.text((cols - w) / 2, r, s, size, c)
+        }
+        let mid = top + (rows - top - bottom) / 2
+        centered(mid - 92, "HAPPY", .big, .amber)
+        centered(mid - 62, "BIRTHDAY", .big, .amber)
+        // The name flashes between solid and inverted, like a marquee.
+        let name = "ERIK!"
+        let w = b.width(name, .big)
+        let x0 = (cols - w) / 2
+        if tick % 2 == 0 {
+            b.fill(x0 - 6, mid - 34, x0 + w + 5, mid - 4, .amber)
+            b.text(x0, mid - 31, name, .big, .off)
+        } else {
+            b.fill(x0 - 6, mid - 34, x0 + w + 5, mid - 4, .off)
+            b.box(x0 - 6, mid - 34, x0 + w + 5, mid - 4, .amber)
+            b.text(x0, mid - 31, name, .big, .white)
+        }
+        // Pixel cake with flickering candles.
+        let cake = [
+            "....F....F....F....F....",
+            "....|....|....|....|....",
+            "..WWWWWWWWWWWWWWWWWWWW..",
+            "..WAWAWAWAWAWAWAWAWAWW..",
+            "..AAAAAAAAAAAAAAAAAAAA..",
+            "..AAAAAAAAAAAAAAAAAAAA..",
+            "..RRRRRRRRRRRRRRRRRRRR..",
+            "..AAAAAAAAAAAAAAAAAAAA..",
+            "..AAAAAAAAAAAAAAAAAAAA..",
+            "DDDDDDDDDDDDDDDDDDDDDDDD",
+        ]
+        let scale = 3
+        let cw = cake[0].count * scale
+        let cx = (cols - cw) / 2, cy = mid + 4
+        b.fill(cx - 2, cy - 2, cx + cw + 1, cy + cake.count * scale + 1, .off)
+        for (r, line) in cake.enumerated() {
+            for (c, ch) in line.enumerated() {
+                let color: VFDColor?
+                switch ch {
+                case "F": color = (tick + c) % 3 == 0 ? .white : .red
+                case "|", "W": color = .white
+                case "A": color = .amber
+                case "R": color = .red
+                case "D": color = .dim
+                default: color = nil
+                }
+                if let color { b.fill(cx + c * scale, cy + r * scale, cx + c * scale + scale - 1, cy + r * scale + scale - 1, color) }
+            }
+        }
+        centered(cy + cake.count * scale + 10, "FROM THE XENO CREW", .small, .white)
+        centered(rows - bottom - 20, "TAP TO CONTINUE", .small, tick % 2 == 0 ? .dim : .white)
     }
 
     static func title(model: AppModel, stack: [VFDRoute]) -> String {
